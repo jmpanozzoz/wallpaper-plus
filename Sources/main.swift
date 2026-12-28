@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var isRendering = false
     private var panel: NSOpenPanel?
     private var scheduledUpdate: DispatchWorkItem?
+    private var onboarding: Onboarding?
 
     private var library: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -60,6 +61,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         chooseItem.target = self
         applyItem.target = self
         menu.addItem(.separator())
+        let tutorial = menu.addItem(withTitle: String(localized: "Tutorial"), action: #selector(showTutorial), keyEquivalent: "")
+        tutorial.target = self
         let quit = menu.addItem(withTitle: String(localized: "Quit Wallpaper+"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.target = NSApp
         statusItem.menu = menu
@@ -78,6 +81,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         updateMenu()
         applyWallpaper()
+        if !UserDefaults.standard.bool(forKey: "HasSeenTutorial") {
+            showTutorial()
+            UserDefaults.standard.set(true, forKey: "HasSeenTutorial")
+        }
+    }
+
+    @objc private func showTutorial() {
+        if onboarding == nil {
+            onboarding = Onboarding(menuIcon: statusItem.button?.image) { [weak self] in
+                self?.onboarding = nil
+            }
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        onboarding?.showWindow(nil)
+        onboarding?.window?.makeKeyAndOrderFront(nil)
     }
 
     @objc private func chooseImage() {

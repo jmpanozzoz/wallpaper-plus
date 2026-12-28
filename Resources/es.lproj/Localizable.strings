@@ -11,3 +11,15 @@
 "The selected image could not be read." = "No se pudo leer la imagen elegida.";
 "Could not render the crop for a display." = "No se pudo preparar el recorte de una pantalla.";
 "Could not save the generated wallpaper." = "No se pudo guardar el fondo generado.";
+"Tutorial" = "Tutorial";
+"Open Wallpaper+" = "Abrí Wallpaper+";
+"Open Wallpaper+ from Applications or Spotlight. Click the two screens and sun in the menu bar." = "Abrí Wallpaper+ desde Aplicaciones o Spotlight. Hacé clic en las dos pantallas y el sol de la barra de menús.";
+"Choose a wallpaper" = "Elegí un fondo";
+"Click Choose Image… and select a picture. A wide photo works well for side-by-side displays." = "Hacé clic en Elegir imagen… y seleccioná una foto. Si tus pantallas están lado a lado, probá con una panorámica.";
+"One image across your displays" = "Una imagen en todas tus pantallas";
+"Once applied, the image continues across your screens. Leave Wallpaper+ open to adjust it when your displays move." = "Una vez aplicado, el fondo continúa de una pantalla a la otra. Dejá Wallpaper+ abierta para que se ajuste si cambiás la disposición.";
+"Back" = "Atrás";
+"Next" = "Siguiente";
+"Done" = "Listo";
+"Step %ld of 3" = "Paso %ld de 3";
+"Idle on an M2 Mac: 11 MB memory and 0.0% CPU. Download: about 0.2 MB, compared with 4.36 MB for SpreadPaper 1.12.0." = "En reposo en un Mac M2: 11 MB de memoria y 0,0 % de CPU. Descarga: unos 0,2 MB frente a los 4,36 MB de SpreadPaper 1.12.0.";

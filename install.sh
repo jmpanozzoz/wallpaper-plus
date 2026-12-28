@@ -1,6 +1,17 @@
 #!/bin/bash
 set -euo pipefail
 
+cleanup_install() {
+    local work="$1" destination="$2"
+    if [[ -e "$work/previous.app" && ! -e "$destination" ]]; then
+        if ! mv "$work/previous.app" "$destination"; then
+            printf 'Previous app is at %s/previous.app.\n' "$work" >&2
+            return 1
+        fi
+    fi
+    rm -r -- "$work"
+}
+
 install_wallpaper_plus() {
     if [[ "$(uname -s)" != Darwin || "$(sw_vers -productVersion | cut -d. -f1)" -lt 13 ]]; then
         printf 'Wallpaper+ requires macOS 13 or later.\n' >&2
@@ -24,7 +35,7 @@ install_wallpaper_plus() {
 
     local work
     work=$(mktemp -d "$apps/.wallpaper-plus.XXXXXX")
-    trap "rm -r -- $(printf '%q' "$work")" EXIT
+    trap "$(printf 'cleanup_install %q %q' "$work" "$destination")" EXIT
     local release=https://github.com/jmpanozzoz/wallpaper-plus/releases/latest/download
     local archive=WallpaperPlus-macos.zip
     curl --proto '=https' -fsSL --retry 3 "$release/$archive" -o "$work/$archive"
@@ -37,13 +48,7 @@ install_wallpaper_plus() {
     if [[ -e "$destination" ]]; then
         mv "$destination" "$work/previous.app"
     fi
-    if ! mv "$incoming" "$destination"; then
-        if [[ -e "$work/previous.app" ]] && ! mv "$work/previous.app" "$destination"; then
-            trap - EXIT
-            printf 'Previous app is at %s/previous.app.\n' "$work" >&2
-        fi
-        exit 1
-    fi
+    mv "$incoming" "$destination"
     printf 'Installed %s\n' "$destination"
 }
 

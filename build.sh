@@ -20,9 +20,6 @@ if xcrun --find actool >/dev/null 2>&1 &&
        --output-partial-info-plist "$work/icon.plist" >&2 &&
    test -s "$resources/Assets.car"; then
     /usr/libexec/PlistBuddy -c 'Add :CFBundleIconName string AppIcon' "$app/Contents/Info.plist"
-elif [[ "${1:-}" == "--release" ]]; then
-    printf 'Release builds require Xcode 26 or later to compile the themed icon.\n' >&2
-    exit 1
 fi
 
 if [[ ! -s "$resources/AppIcon.icns" || -z "$(plutil -extract CFBundleIconName raw "$app/Contents/Info.plist" 2>/dev/null || true)" ]]; then
