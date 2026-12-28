@@ -1,0 +1,13 @@
+"Choose an image to get started" = "Elegí una imagen para empezar";
+"Choose Image…" = "Elegir imagen…";
+"Reapply Wallpaper" = "Volver a aplicar";
+"Quit Wallpaper+" = "Salir de Wallpaper+";
+"Choose an image to span your displays" = "Elegí una imagen para extender";
+"Waiting for an available display…" = "Esperando una pantalla disponible…";
+"Preparing wallpaper…" = "Preparando el fondo…";
+"Wallpaper applied to 1 display" = "Fondo aplicado en 1 pantalla";
+"Wallpaper extended across %ld displays" = "Fondo extendido en %ld pantallas";
+"Could not apply wallpaper" = "No se pudo aplicar el fondo";
+"The selected image could not be read." = "No se pudo leer la imagen elegida.";
+"Could not render the crop for a display." = "No se pudo preparar el recorte de una pantalla.";
+"Could not save the generated wallpaper." = "No se pudo guardar el fondo generado.";
