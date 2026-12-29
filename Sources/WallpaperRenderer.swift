@@ -9,6 +9,22 @@ struct Display: Equatable, Sendable {
     let scale: CGFloat
 }
 
+struct WallpaperFraming: Codable, Equatable, Sendable {
+    var zoom: CGFloat = 1
+    var x: CGFloat = 0
+    var y: CGFloat = 0
+
+    func placement(of image: CGSize, in canvas: CGRect) -> CGRect {
+        let cover = max(canvas.width / image.width, canvas.height / image.height)
+        let size = CGSize(width: image.width * cover * zoom, height: image.height * cover * zoom)
+        return CGRect(
+            x: canvas.midX - size.width / 2 + x * max(0, size.width - canvas.width) / 2,
+            y: canvas.midY - size.height / 2 + y * max(0, size.height - canvas.height) / 2,
+            width: size.width, height: size.height
+        )
+    }
+}
+
 enum WallpaperError: LocalizedError {
     case unreadableImage
     case cannotRender
@@ -24,7 +40,7 @@ enum WallpaperError: LocalizedError {
 }
 
 enum WallpaperRenderer {
-    static func render(source: URL, folder: URL, displays: [Display]) throws -> [URL] {
+    static func render(source: URL, folder: URL, displays: [Display], framing: WallpaperFraming = .init()) throws -> [URL] {
         guard let maxScale = displays.map(\.scale).max() else { return [] }
         let canvas = displays.reduce(CGRect.null) { $0.union($1.frame) }
         let files = displays.map { display -> URL in
@@ -32,24 +48,18 @@ enum WallpaperRenderer {
             let geometry = [
                 canvas.width, canvas.height,
                 frame.minX - canvas.minX, frame.minY - canvas.minY,
-                frame.width, frame.height, display.scale, maxScale
+                frame.width, frame.height, display.scale, maxScale,
+                framing.zoom, framing.x, framing.y
             ]
-            let name = geometry.map { String(Double($0)) }.joined(separator: "_")
-            return folder.appendingPathComponent("span-v1-" + name + ".jpg")
+            let name = geometry.map { String(Double($0).bitPattern, radix: 16) }.joined(separator: "_")
+            return folder.appendingPathComponent("span-v2-" + name + ".jpg")
         }
 
         let pending = zip(displays, files).filter { !FileManager.default.fileExists(atPath: $0.1.path) }
         guard !pending.isEmpty else { return files }
 
-        let image = try loadImage(source, canvas: canvas.size, scale: maxScale)
-        let imageScale = max(canvas.width / CGFloat(image.width), canvas.height / CGFloat(image.height))
-        let imageSize = CGSize(width: CGFloat(image.width) * imageScale, height: CGFloat(image.height) * imageScale)
-        let placement = CGRect(
-            x: canvas.midX - imageSize.width / 2,
-            y: canvas.midY - imageSize.height / 2,
-            width: imageSize.width,
-            height: imageSize.height
-        )
+        let (image, imageSize) = try loadImage(source, canvas: canvas.size, scale: maxScale * framing.zoom, maxPixels: 8192)
+        let placement = framing.placement(of: imageSize, in: canvas)
 
         for (display, file) in pending where !FileManager.default.fileExists(atPath: file.path) {
             try autoreleasepool {
@@ -59,12 +69,19 @@ enum WallpaperRenderer {
         return files
     }
 
-    private static func loadImage(_ url: URL, canvas: CGSize, scale: CGFloat) throws -> CGImage {
+    static func preview(_ url: URL) throws -> (CGImage, CGSize) {
+        try loadImage(url, canvas: CGSize(width: 1200, height: 800), scale: 1, maxPixels: 1400)
+    }
+
+    private static func loadImage(
+        _ url: URL, canvas: CGSize, scale: CGFloat, maxPixels: CGFloat = 8192
+    ) throws -> (CGImage, CGSize) {
         let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions),
               let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = properties[kCGImagePropertyPixelWidth] as? NSNumber,
               let height = properties[kCGImagePropertyPixelHeight] as? NSNumber,
+              width.doubleValue.isFinite, height.doubleValue.isFinite,
               width.doubleValue > 0, height.doubleValue > 0 else {
             throw WallpaperError.unreadableImage
         }
@@ -74,7 +91,7 @@ enum WallpaperRenderer {
         let imageWidth = CGFloat(swapsAxes ? height.doubleValue : width.doubleValue)
         let imageHeight = CGFloat(swapsAxes ? width.doubleValue : height.doubleValue)
         let requestedScale = max(canvas.width / imageWidth, canvas.height / imageHeight) * scale
-        let maxDimension = ceil(max(imageWidth, imageHeight) * min(1, requestedScale))
+        let maxDimension = min(maxPixels, ceil(max(imageWidth, imageHeight) * min(1, requestedScale)))
 
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -85,7 +102,7 @@ enum WallpaperRenderer {
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
             throw WallpaperError.unreadableImage
         }
-        return image
+        return (image, CGSize(width: imageWidth, height: imageHeight))
     }
 
     private static func save(_ image: CGImage, placement: CGRect, display: Display, to file: URL) throws {

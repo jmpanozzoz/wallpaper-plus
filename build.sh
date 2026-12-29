@@ -9,7 +9,10 @@ mark="$icon/Assets/mark.svg"
 work="build/work"
 mkdir -p "$app/Contents/MacOS" "$resources" "$work"
 cp Info.plist "$app/Contents/Info.plist"
-ditto Resources/es.lproj "$resources/es.lproj"
+for localization in Resources/*.lproj; do
+    ditto "$localization" "$resources/${localization##*/}"
+done
+cp Resources/Sample.jpg "$resources/Sample.jpg"
 
 sips -s format png -z 104 104 "$mark" --out "$resources/MenuIcon.png" >/dev/null
 
